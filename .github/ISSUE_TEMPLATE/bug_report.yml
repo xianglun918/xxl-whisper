@@ -1,0 +1,175 @@
+name: 问题反馈（Bug）
+description: 听写、热键、字幕、模型、输出文件等行为不符合预期时使用
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量把「版本、平台、操作方式」写清楚，日志能大幅缩短定位时间。
+
+        **提交前请确认：**
+        1. 已经升级到最新版本（预览版看 Release 页面的 tag，稳定版看「检查更新」的提示）；
+        2. 已在 Issues 里搜索过类似问题；
+        3. 日志里**没有**你的听写内容（程序只记录长度），但仍请过一眼再粘贴。
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 下载的 Release tag，或安装包文件名里的版本号
+      placeholder: 例如 v0.8.0-beta.8
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS（Apple 芯片）
+        - macOS（Intel）
+        - 其他（请在补充说明里写明）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: 安装方式
+      options:
+        - Windows 单文件 exe
+        - macOS arm64 zip
+        - 从源码运行（uv run）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: scenario
+    attributes:
+      label: 出问题的功能
+      options:
+        - 按住说话（热键听写）
+        - 持续听写（VAD）
+        - 文件转写（转写文件…）
+        - 系统/会议声音
+        - 上屏字幕
+        - 翻译
+        - 输出到文件（txt / docx）
+        - 模型下载或加载
+        - 托盘菜单 / 开机自启 / 更新
+        - 其他
+    validations:
+      required: true
+
+  - type: dropdown
+    id: model
+    attributes:
+      label: 正在使用的识别模型
+      options:
+        - SenseVoice-Small
+        - Fun-ASR-Nano
+        - Whisper large-v3-turbo
+        - 未加载 / 不确定
+        - 其他
+    validations:
+      required: false
+
+  - type: dropdown
+    id: output
+    attributes:
+      label: 输出方式
+      options:
+        - 输出到光标（上屏）
+        - 上屏字幕
+        - 输出到文件（.txt）
+        - 输出到文件（.docx）
+        - 仅剪贴板（文件转写）
+        - 不确定
+    validations:
+      required: false
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 实际发生了什么
+      description: 具体现象、报错文案、托盘提示。有截图可以直接拖进输入框。
+      placeholder: 例如：按住 CapsLock 说了三句，只有第一句上屏，后面两句丢失。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按顺序列出你做的操作
+      placeholder: |
+        1. 打开 xxl-whisper，等托盘图标出现
+        2. 打开记事本，光标放进去
+        3. 按住 CapsLock 说「测试一二三」
+        4. 松开
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望的结果
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reproducible
+    attributes:
+      label: 能稳定复现吗
+      options:
+        - 每次都能复现
+        - 偶尔出现
+        - 只出现过一次
+        - 还没试过
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 诊断信息与日志
+      description: |
+        托盘菜单「更多设置 → 输入诊断」里的信息请贴在这里。
+        日志文件位置：
+        - Windows：%LOCALAPPDATA%\xxl-whisper\logs\app.log
+        - macOS：~/Library/Application Support/xxl-whisper/logs/app.log
+
+        日志只记录文本长度、不记录听写内容；如果仍介意，可只贴出错时间前后几十行。
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: performance
+    attributes:
+      label: 如果问题是「变慢 / 卡顿」，补充这些
+      description: 可留空。卡顿发生在什么时候、持续多久、当时开着哪些功能，对排查帮助很大。
+      placeholder: |
+        例如：启动后一直卡；开着持续听写 + 字幕 + 翻译；任务管理器里 CPU 约 35%、内存 1.2 GB；退出程序后恢复。
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他补充
+      description: 相关设置、同时运行的软件（输入法、录屏、杀毒）、以及你已尝试过的排查
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 我已升级到最新版本，并搜索过已有 issue
+          required: true
+        - label: 我贴出的日志/截图中不含敏感内容
+          required: true
