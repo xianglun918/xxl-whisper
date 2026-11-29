@@ -207,6 +207,7 @@ class DictationApp:
         self._recorder: Recorder | None = None
         self._hook: Any | None = None
         self._mouse_hook: Any | None = None
+        self._mouse_hook_lock = threading.Lock()
         self._paused = False
         self._ready = False
         self._skip_hold = False
@@ -297,6 +298,7 @@ class DictationApp:
                 get_config=lambda: self._config,
                 set_config=self._set_config,
                 get_hooks=lambda: (self._hook, self._mouse_hook),
+                ensure_mouse_hook=self._ensure_mouse_hook,
                 get_recorder=lambda: self._recorder,
                 rebuild_recorder=self._rebuild_recorder,
                 release_recognizer=self._release_recognizer,
@@ -319,12 +321,9 @@ class DictationApp:
             disarmed_prompt=self._show_loading_prompt,
         )
         self._hook.start_and_wait()
-        self._mouse_hook = native.mousehook.MouseHook(
-            vk=vk if vk in MOUSE_VKS else _VK_DISABLED,
-            on_transition=self._on_transition,
-            disarmed_prompt=self._show_loading_prompt,
-        )
-        self._mouse_hook.start_and_wait()
+        if vk in MOUSE_VKS:
+            self._mouse_hook = self._new_mouse_hook(vk)
+            self._mouse_hook.start_and_wait()
         self._worker_thread = threading.Thread(
             target=self._worker, daemon=True, name="asr-worker"
         )
@@ -1333,6 +1332,34 @@ class DictationApp:
             self._hook.set_armed(armed)
         if self._mouse_hook is not None:
             self._mouse_hook.set_armed(armed)
+
+    def _new_mouse_hook(self, vk: int) -> Any:  # noqa: ANN401 - platform backend
+        return native.mousehook.MouseHook(
+            vk=vk,
+            on_transition=self._on_transition,
+            disarmed_prompt=self._show_loading_prompt,
+        )
+
+    def _ensure_mouse_hook(self, vk: int) -> bool:
+        """Install the mouse hook the first time a mouse button is chosen.
+
+        The low-level hook sees every mouse event, so installing it while the
+        hotkey is a keyboard key would tax every cursor movement. Returns False
+        when Windows refuses the hook; the caller then keeps the old hotkey.
+        """
+        with self._mouse_hook_lock:
+            if self._mouse_hook is not None:
+                self._mouse_hook.retarget(vk)
+                return True
+            hook = self._new_mouse_hook(vk)
+            try:
+                hook.start_and_wait()
+            except native.mousehook.MouseHookError as exc:
+                log.warning("mouse hook install failed: %s", exc)
+                return False
+            hook.set_armed(self._model_ready and not self._continuous)
+            self._mouse_hook = hook
+            return True
 
     def _show_loading_prompt(self, show: bool) -> None:
         """Hook-thread callback: hint that dictation is not ready yet.

@@ -76,6 +76,8 @@ class ControlsDeps:
     models_root: Path
     num_threads: Callable[[], int]
     language: Callable[[], str]
+    #: False when Windows refused the mouse hook; absent on older call sites.
+    ensure_mouse_hook: Callable[[int], bool] | None = None
 
 
 class Controls:
@@ -95,6 +97,18 @@ class Controls:
             vk = hotkey_vk(key)
         except (KeyError, TypeError):
             log.warning("hotkey %r is not a preset or VK integer; ignored", key)
+            return
+        if (
+            vk in MOUSE_VKS
+            and self._deps.ensure_mouse_hook is not None
+            and not self._deps.ensure_mouse_hook(vk)
+        ):
+            log.warning(
+                "mouse hotkey %r cannot be installed; keeping %r",
+                key,
+                config.hotkey,
+            )
+            self._deps.indicator.flash("鼠标热键不可用，请查看日志")
             return
         kb_hook, mouse_hook = self._deps.get_hooks()
         if kb_hook is not None:
