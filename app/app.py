@@ -1013,13 +1013,16 @@ class DictationApp:
         ffmpeg is only asked for here, right before the feature is used.
         """
         if not ffmpeg_available():
-            native.util.show_info(
-                "文件转写需要 ffmpeg（用于音频/视频解码）。\n\n"
-                "请先安装 ffmpeg：\n"
-                "• macOS：终端执行 brew install ffmpeg\n"
-                "• Windows：https://ffmpeg.org/download.html\n\n"
-                "装好后重新点击「转写文件…」即可。"
+            lines = (
+                "文件转写需要 ffmpeg（用于音频/视频解码）。",
+                "",
+                "请先安装 ffmpeg：",
+                "• macOS：终端执行 brew install ffmpeg",
+                "• Windows：https://ffmpeg.org/download.html",
+                "",
+                "装好后重新点击「转写文件…」即可。",
             )
+            native.util.show_info("\n".join(lines))
             return
         path = native.util.open_file_dialog()
         if not path:
