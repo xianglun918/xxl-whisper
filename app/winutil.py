@@ -109,7 +109,11 @@ def save_file_dialog() -> str | None:
             title="选择输出文件",
             defaultextension=".txt",
             initialfile="xxl-whisper-转写.txt",
-            filetypes=[("文本文件", "*.txt"), ("所有文件", "*.*")],
+            filetypes=[
+                ("文本文件", "*.txt"),
+                ("Word 文档", "*.docx"),
+                ("所有文件", "*.*"),
+            ],
         )
     finally:
         root.destroy()

@@ -25,12 +25,12 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from app import logsafe
 from app.emit import EmitSettings, emit_text
 from app.emit_queue import EmitQueue, PendingEmit
+from app.file_output import append_text
 from app.translator import compose_text
 from app.type_batcher import TypeBatcher
 
@@ -98,7 +98,6 @@ class UtteranceDelivery:
         self._batcher = batcher if batcher is not None else TypeBatcher()
         self._stop_event: threading.Event | None = None
         self._thread: threading.Thread | None = None
-        self._file_lock = threading.Lock()
 
     # -- interface -----------------------------------------------------------
 
@@ -150,8 +149,7 @@ class UtteranceDelivery:
         if not path:
             return
         try:
-            with self._file_lock, Path(path).open("a", encoding="utf-8") as handle:
-                handle.write(text + "\n")
+            append_text(path, text)
         except OSError:
             log.warning("output file write failed: %s", path)
 
