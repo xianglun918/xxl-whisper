@@ -6,6 +6,11 @@ from pathlib import Path
 
 import pytest
 
+# AppKit is the macOS-only pyobjc framework. Importing it on Windows/Linux would
+# break collection before the platform skip below can run, so skip the module
+# first; on macOS this import succeeds and the tests below do the real work.
+pytest.importorskip("AppKit")
+
 from app import mac_overlay, overlay
 
 REPO = Path(__file__).resolve().parents[1]
