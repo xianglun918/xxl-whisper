@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用说明 / 常见问题
+    url: https://xianglun918.github.io/xxl-whisper/
+    about: 安装、模型、代理、macOS 权限等问题先看这里
+  - name: 下载最新版本
+    url: https://github.com/xianglun918/xxl-whisper/releases
+    about: 预览版与稳定版安装包
