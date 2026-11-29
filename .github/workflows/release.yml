@@ -22,12 +22,36 @@ jobs:
       # library, so the gate died with collection errors instead of running tests.
       - name: Install PortAudio (Linux)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libportaudio2
+      # PortAudio's PulseAudio host API makes sounddevice raise at import time
+      # when no audio server is reachable, and the ubuntu runner is headless.
+      # Start a throwaway daemon so test collection works like a user session.
+      - name: Start PulseAudio (Linux)
+        env:
+          XDG_RUNTIME_DIR: ${{ runner.temp }}/pulse-runtime
+        run: |
+          if ! command -v pulseaudio >/dev/null || ! command -v pactl >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pulseaudio pulseaudio-utils
+          fi
+          if ! pactl info >/dev/null 2>&1; then
+            mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+            pulseaudio --daemonize=yes --exit-idle-time=-1 --log-target=stderr
+          fi
+          for _ in $(seq 1 20); do
+            pactl info >/dev/null 2>&1 && exit 0
+            sleep 0.5
+          done
+          echo "::error::PulseAudio is not reachable after 10s"
+          exit 1
       # Ratchet gate: fails only when a change ADDS lint/type findings.
       # The 117 ruff / 13 basedpyright findings that predate this branch are the
       # committed baseline; the numbers may only go down (.lint-baseline.json).
       - run: uv run python scripts/lint_ratchet.py
       - run: uv run python scripts/check_bundled_imports.py
-      - run: uv run pytest tests -m "not integration" -q
+      - name: Run tests
+        env:
+          XDG_RUNTIME_DIR: ${{ runner.temp }}/pulse-runtime
+        run: uv run pytest tests -m "not integration" -q
       - name: Tag must match app/__init__.py __version__
         run: |
           # Normalise before comparing: a tag may be written v0.8.0-rc1 while

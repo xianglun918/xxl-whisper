@@ -254,7 +254,7 @@ def _fallback_work_area() -> tuple[int, int, int, int]:
     return (0, 0, 0, 0)
 
 
-def _ns_color(rgba: tuple[float, float, float, float]) -> object:
+def _ns_color(rgba: tuple[float, float, float, float]) -> Any:  # noqa: ANN401 - pyobjc NSColor
     """Build a calibrated NSColor from an (r, g, b, a) tuple."""
     return AppKit.NSColor.colorWithCalibratedRed_green_blue_alpha_(*rgba)
 
