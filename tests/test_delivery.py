@@ -38,6 +38,8 @@ class _Host:
 
     subtitles: bool = True
     overlay_only: bool = False
+    #: Where finished sentences are also appended, when non-empty.
+    output_file: str = ""
     translate_mode: str = "replace"
     #: False models "translation is off": the call happens, it just does nothing.
     translate_runs: bool = True
@@ -69,7 +71,7 @@ class _Host:
                 translate_mode=self.translate_mode,
                 restore_clipboard=False,
                 paste_delay_ms=0,
-                output_file="",
+                output_file=self.output_file,
             ),
             subtitles=lambda: self.subtitles,
             overlay_only=lambda: self.overlay_only,
@@ -372,3 +374,35 @@ def test_dropped_counts_the_oldest_sacrificed_sentence(monkeypatch) -> None:
 
     assert item.pending == 1
     assert item.dropped >= 1  # the oldest went, so "newest" is what survives
+
+
+def test_output_file_gets_the_source_sentence(monkeypatch, tmp_path) -> None:
+    """File output stores what was recognised, not the translation."""
+    target = tmp_path / "transcript.txt"
+    host = _Host(subtitles=False, output_file=str(target))
+    pastes = _Pastes()
+    item, stop = _running(host, monkeypatch, pastes)
+    try:
+        item.deliver_now("你好")
+    finally:
+        stop.set()
+        item.stop()
+
+    assert target.read_text(encoding="utf-8") == "你好\n"
+    assert pastes.texts == ["T(你好)"]
+
+
+def test_unwritable_output_file_is_best_effort(monkeypatch, tmp_path, caplog) -> None:
+    """A missing output directory must not take dictation down."""
+    target = tmp_path / "missing" / "transcript.txt"
+    host = _Host(subtitles=False, output_file=str(target))
+    pastes = _Pastes()
+    item, stop = _running(host, monkeypatch, pastes)
+    try:
+        item.deliver_now("你好")
+    finally:
+        stop.set()
+        item.stop()
+
+    assert pastes.texts == ["T(你好)"]
+    assert "output file write failed" in caplog.text

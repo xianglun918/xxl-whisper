@@ -126,6 +126,7 @@ def save_file_dialog() -> str | None:
     appkit = importlib.import_module("AppKit")
     panel = appkit.NSSavePanel.savePanel()
     panel.setTitle_("选择输出文件")
+    panel.setAllowedFileTypes_(["txt", "docx"])
     panel.setNameFieldStringValue_("xxl-whisper-转写.txt")
     if panel.runModal() != appkit.NSModalResponseOK:
         return None

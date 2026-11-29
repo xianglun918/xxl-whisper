@@ -15,6 +15,7 @@ import time
 import webbrowser
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Any, assert_never
 
 import numpy as np
@@ -43,6 +44,7 @@ from app.downloader import (
     ensure_vad_model,
     manual_download_guide,
 )
+from app.file_output import append_text
 from app.file_source import FileTranscribeError, ffmpeg_available, transcribe_file
 from app.hotkey_logic import (
     Action,
@@ -1055,8 +1057,28 @@ class DictationApp:
             self._indicator.flash("未识别到语音内容", 3000)
             return
         native.io.set_clipboard_text(text)
-        self._tray.notify(f"转写完成（{len(text)} 字），已复制到剪贴板")
+        notice = f"转写完成（{len(text)} 字），已复制到剪贴板"
+        output_file = self._config.output_file
+        if output_file:
+            if self._append_transcript_to_output(output_file, text):
+                notice = f"{notice}，并写入 {Path(output_file).name}"
+            else:
+                notice = f"{notice}；写入文件失败"
+        self._tray.notify(notice)
         self._indicator.flash("转写完成", 2000)
+
+    def _append_transcript_to_output(self, path: str, text: str) -> bool:
+        """Append one finished file transcript to the output file.
+
+        Mirrors the dictation path: file output is best effort, so a failed
+        write is logged and reported in the tray notice instead of raising.
+        """
+        try:
+            append_text(path, text)
+        except OSError:
+            log.warning("file transcription output failed: %s", path)
+            return False
+        return True
 
     def _present(self, text: str, translated: str) -> None:
         """Push one finished utterance to the subtitle bar (no-op when off)."""
